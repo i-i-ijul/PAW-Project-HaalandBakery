@@ -51,4 +51,10 @@ async function start() {
   }
 }
 
-start();
+// Hanya jalankan server apabila file ini dijalankan langsung.
+// Saat di-require untuk keperluan testing, cukup diekspor app-nya saja.
+if (require.main === module) {
+  start();
+}
+
+module.exports = app;

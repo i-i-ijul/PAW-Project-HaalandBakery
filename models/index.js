@@ -6,7 +6,8 @@ const Sequelize = require('sequelize');
 const process = require('process');
 const basename = path.basename(__filename);
 const env = process.env.NODE_ENV || 'development';
-const config = require(__dirname + '/../config/config.js')[env];
+const cfg = require(__dirname + '/../config/config.js');
+const config = cfg[env] || cfg.development;
 const db = {};
 
 let sequelize;
