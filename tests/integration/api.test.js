@@ -22,8 +22,8 @@ vi.mock('groq-sdk', () => {
   return { Groq };
 });
 
-const { Groq } = require('groq-sdk');
-
+console.error('DEBUG groq-sdk module =', require('groq-sdk'));
+console.error('DEBUG require.cache.groq-sdk keys =', Object.keys(require.cache['groq-sdk'] || {}));
 const request = require('supertest');
 const { Roti } = require('../../models');
 const app = require('../../app');
