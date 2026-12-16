@@ -47,7 +47,19 @@ router.get('/register', (req, res) => {
 router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
-        const db = require('../models');
+
+    if (
+        typeof email !== 'string' ||
+        typeof password !== 'string' ||
+        !email.trim() ||
+        !password
+    ) {
+        return res.status(400).render('login', {
+            error: 'Email dan password wajib diisi!'
+        });
+    }
+
+    const db = require('../models');
 
         const user = await db.User.findOne({
             where: { email }
