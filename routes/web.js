@@ -1,5 +1,7 @@
+
 const express = require('express');
 const homeController = require('../controllers/homeController');
+const { sendTelegramMessage } = require('../services/telegramService');
 
 const router = express.Router();
 
@@ -43,23 +45,22 @@ router.get('/register', (req, res) => {
     res.render('register', { error: null });
 });
 
-
 router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-    if (
-        typeof email !== 'string' ||
-        typeof password !== 'string' ||
-        !email.trim() ||
-        !password
-    ) {
-        return res.status(400).render('login', {
-            error: 'Email dan password wajib diisi!'
-        });
-    }
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).render('login', {
+                error: 'Email dan password wajib diisi!'
+            });
+        }
 
-    const db = require('../models');
+        const db = require('../models');
 
         const user = await db.User.findOne({
             where: { email }
@@ -103,7 +104,6 @@ router.post('/login', async (req, res) => {
         });
     }
 });
-
 
 router.post('/register', async (req, res) => {
     try {
@@ -702,6 +702,10 @@ router.get('/toko/:id', async (req, res) => {
     }
 });
 
+
+// ==========================================
+// CHECKOUT + NOTIFIKASI TELEGRAM
+// ==========================================
 router.post('/toko/:id/checkout', isPembeli, async (req, res) => {
     const db = require('../models');
 
@@ -818,9 +822,50 @@ router.post('/toko/:id/checkout', isPembeli, async (req, res) => {
             return newOrder;
         });
 
-            return res.status(201).render('checkout-success', {
-                order,
-                store
+        // ==========================================
+        // 8. KIRIM NOTIFIKASI TELEGRAM
+        // ==========================================
+        // Bagian ini dijalankan setelah transaksi database berhasil.
+        // Kegagalan Telegram tidak akan membatalkan checkout.
+        try {
+            const buyer = await db.User.findByPk(buyerId);
+
+            const orderItems = await db.OrderItem.findAll({
+                where: { orderId: order.id }
+            });
+
+            const detailItems = orderItems.map(item => {
+                return (
+                    `• ${item.namaProduk}\n` +
+                    `  Jumlah: ${item.jumlah}\n` +
+                    `  Subtotal: Rp${Number(item.subtotal).toLocaleString('id-ID')}`
+                );
+            }).join('\n\n');
+
+            const message =
+                `🍞 *PESANAN BARU TOKO ROTI*\n\n` +
+                `🧾 Nomor Pesanan: #${order.id}\n` +
+                `👤 Pembeli: ${buyer ? buyer.nama : 'Tidak diketahui'}\n` +
+                `🏪 Toko: ${store.nama_toko}\n\n` +
+                `📦 *Rincian Pesanan:*\n` +
+                `${detailItems}\n\n` +
+                `💰 Total Harga: Rp${Number(order.totalHarga).toLocaleString('id-ID')}\n` +
+                `📌 Status: Menunggu Konfirmasi\n\n` +
+                `Pesanan baru berhasil dibuat melalui aplikasi Toko Roti.`;
+
+            await sendTelegramMessage(message);
+
+        } catch (telegramError) {
+            console.error(
+                'Gagal memproses notifikasi Telegram:',
+                telegramError.message
+            );
+        }
+
+        // 9. Tampilkan halaman checkout berhasil
+        return res.status(201).render('checkout-success', {
+            order,
+            store
         });
 
     } catch (err) {
@@ -831,6 +876,7 @@ router.post('/toko/:id/checkout', isPembeli, async (req, res) => {
         );
     }
 });
+
 
 router.post('/logout', (req, res) => {
     if (!req.session) {
