@@ -24,7 +24,7 @@ async function index(req, res) {
         });
 
 
-    res.render('index', {
+    res.render('home/index', {
         stores,
         searchQuery,
         namaToko: "Toko Roti",

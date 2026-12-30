@@ -34,15 +34,15 @@ const isPembeli = (req, res, next) => {
 };
 
 router.get('/', (req, res) => {
-    res.render('login', { error: null });
+    res.render('auth/login', { error: null });
 });
 
 router.get('/login', (req, res) => {
-    res.render('login', { error: null });
+    res.render('auth/login', { error: null });
 });
 
 router.get('/register', (req, res) => {
-    res.render('register', { error: null });
+    res.render('auth/register', { error: null });
 });
 
 router.post('/login', async (req, res) => {
@@ -55,7 +55,7 @@ router.post('/login', async (req, res) => {
             !email.trim() ||
             !password
         ) {
-            return res.status(400).render('login', {
+            return res.status(400).render('auth/login', {
                 error: 'Email dan password wajib diisi!'
             });
         }
@@ -68,7 +68,7 @@ router.post('/login', async (req, res) => {
 
         // Validasi akun
         if (!user || user.password !== password) {
-            return res.render('login', {
+            return res.render('auth/login', {
                 error: 'Email atau password salah!'
             });
         }
@@ -99,7 +99,7 @@ router.post('/login', async (req, res) => {
     } catch (err) {
         console.error('Error login:', err.message);
 
-        res.render('login', {
+        res.render('auth/login', {
             error: 'Terjadi kesalahan pada server saat login.'
         });
     }
@@ -142,7 +142,7 @@ router.post('/register', async (req, res) => {
     } catch (err) {
         console.error('Error register:', err.message);
 
-        res.render('register', {
+        res.render('auth/register', {
             error: 'Terjadi kesalahan saat mendaftar, email mungkin sudah digunakan.'
         });
     }
@@ -196,7 +196,7 @@ router.get('/buyer/orders', isPembeli, async (req, res) => {
             order: [['createdAt', 'DESC']]
         });
 
-        res.render('buyer-orders', {
+        res.render('buyer/orders', {
             orders
         });
 
@@ -248,7 +248,7 @@ router.get('/seller/dashboard', isPenjual, async (req, res) => {
             });
         }
 
-        res.render('seller-dashboard', {
+        res.render('seller/dashboard', {
             store,
             orders
         });
@@ -623,7 +623,7 @@ router.get('/seller/profile-preview', isPenjual, async (req, res) => {
             where: { storeId: store.id }
         });
 
-        res.render('seller-preview', {
+        res.render('seller/preview', {
             store,
             rotis
         });
@@ -690,7 +690,7 @@ router.get('/toko/:id', async (req, res) => {
             where: { storeId: storeId }
         });
 
-        res.render('store-detail', {
+        res.render('store/detail', {
             store,
             rotis,
             userRole: req.session?.role || null
