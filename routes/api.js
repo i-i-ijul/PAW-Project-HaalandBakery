@@ -1,39 +1,19 @@
-
 const express = require('express');
 const router = express.Router();
 
-const {
-    getStatus,
-    getAllRoti,
-    getRotiById,
-    createRoti,
-    updateRoti,
-    deleteRoti,
-    generateCaption
-} = require('../controllers/apiController');
+const productController = require('../controllers/productController');
+const { generateCaption } = require('../controllers/aiController');
+const chatController = require('../controllers/chatController');
 
-const chatController = require('../controllers/chatControllers');
+router.get('/status', productController.getStatus);
+router.get('/produk', productController.getAllRoti);
+router.get('/server', productController.getAllRoti);
+router.get('/produk/:id', productController.getRotiById);
+router.post('/produk', productController.createRoti);
+router.put('/produk/:id', productController.updateRoti);
+router.delete('/produk/:id', productController.deleteRoti);
 
-// ==========================================
-// STATUS & PRODUK
-// ==========================================
-router.get('/status', getStatus);
-router.get('/produk', getAllRoti);
-router.get('/server', getAllRoti);
-router.get('/produk/:id', getRotiById);
-
-router.post('/produk', createRoti);
-router.put('/produk/:id', updateRoti);
-router.delete('/produk/:id', deleteRoti);
-
-// ==========================================
-// CHATBOT TOKO ROTI
-// ==========================================
 router.post('/chat', chatController.handleChat);
-
-// ==========================================
-// GENERATOR CAPTION
-// ==========================================
 router.post('/caption', generateCaption);
 
 module.exports = router;
