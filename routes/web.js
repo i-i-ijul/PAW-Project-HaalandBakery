@@ -863,7 +863,7 @@ router.post('/toko/:id/checkout', isPembeli, async (req, res) => {
         }
 
         // 9. Tampilkan halaman checkout berhasil
-        return res.status(201).render('checkout-success', {
+        return res.status(201).render('buyer/checkout-success', {
             order,
             store
         });
