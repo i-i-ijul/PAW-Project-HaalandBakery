@@ -1,7 +1,7 @@
 const express = require("express");
 const webRoutes = require("./web");
 const apiRoutes = require("./api");
-const chatRoutes = require("../chat/chatRoutes");
+const chatRoutes = require("./chatRoutes");
 const router = express.Router();
 
 router.use("/api", apiRoutes);

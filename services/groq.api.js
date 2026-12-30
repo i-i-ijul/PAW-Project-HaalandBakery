@@ -1,118 +1,66 @@
-const { groq } = require("../config/groq");
-const { Roti, StoreProfile } = require("../models");
-const { Op } = require("sequelize");
+const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
-const CONFIG = {
-    model: "openai/gpt-oss-120b",
-    max_tokens: 300
-};
-
-const generateSystemPrompt = async () => {
-
-    const rotis = await Roti.findAll({
-        where: {
-            stok: {
-                [Op.gt]: 0
-            }
-        },
-        attributes: [
-            "nama",
-            "deskripsi",
-            "harga",
-            "stok",
-            "storeId"
-        ],
-        include: [
-            {
-                model: StoreProfile,
-                as: "store",
-                attributes: ["nama_toko"],
-                required: false
-            }
-        ],
-        order: [["nama", "ASC"]]
-    });
-
-    let daftarProduk = "";
-
-    if (rotis.length > 0) {
-        daftarProduk = rotis.map((roti, index) => {
-            const namaToko = roti.store?.nama_toko || "Toko tidak diketahui";
-
-            const harga = new Intl.NumberFormat("id-ID", {
-                style: "currency",
-                currency: "IDR",
-                maximumFractionDigits: 0
-            }).format(roti.harga);
-
-            return `${index + 1}. ${roti.nama}
-   - Toko: ${namaToko}
-   - Harga: ${harga}
-   - Deskripsi: ${roti.deskripsi || "Belum ada deskripsi"}
-   - Stok: ${roti.stok}`;
-        }).join("\n\n");
-    } else {
-        daftarProduk = "Saat ini belum ada produk yang tersedia.";
+function normalizeHistory(history) {
+    if (!Array.isArray(history)) {
+        return [];
     }
 
-    return `
-Anda adalah asisten virtual resmi marketplace Toko Roti.
+    return history
+        .filter(
+            (item) =>
+                item &&
+                (item.role === 'user' || item.role === 'assistant') &&
+                typeof item.content === 'string' &&
+                item.content.trim().length > 0
+        )
+        .slice(-10)
+        .map((item) => ({
+            role: item.role,
+            content: item.content.trim()
+        }));
+}
 
-Tugas utama Anda:
-- Memberikan rekomendasi produk roti.
-- Menjelaskan rasa dan karakteristik produk berdasarkan deskripsi.
-- Memberikan informasi harga dan toko yang menjual produk.
-- Membantu pelanggan menemukan produk yang sesuai.
-
-DAFTAR PRODUK YANG TERSEDIA DI MARKETPLACE:
-
-${daftarProduk}
-
-ATURAN KHUSUS:
-
-1. Hanya rekomendasikan produk yang tercantum dalam daftar di atas.
-2. Jangan pernah mengarang nama produk, harga, deskripsi, stok, atau nama toko.
-3. Jika pelanggan menanyakan produk yang tidak terdapat dalam daftar, jelaskan bahwa produk tersebut saat ini belum tersedia di katalog marketplace.
-4. Jika stok produk habis atau tidak tersedia dalam daftar, jangan merekomendasikannya.
-5. Jika memungkinkan, tawarkan alternatif produk lain yang masih tersedia.
-6. Gunakan informasi harga dan stok sesuai data yang diberikan.
-7. Jawablah dengan ramah, natural, dan singkat (maksimal 2-3 kalimat).
-8. Jangan pernah keluar dari peran sebagai asisten marketplace Toko Roti.
-9. Jika pengguna bertanya di luar topik marketplace atau produk roti, tolak dengan sopan:
-"Maaf, saya hanya dapat membantu seputar produk dan rekomendasi roti di marketplace kami."
-`;
-};
-
-exports.generateChatResponse = async (message, history = []) => {
-
-    // Generate system prompt berdasarkan database terbaru
-    const systemPrompt = await generateSystemPrompt();
-
-    let messages = [
-        {
-            role: "system",
-            content: systemPrompt
-        }
-    ];
-
-    // Masukkan riwayat percakapan
-    if (Array.isArray(history)) {
-        messages = messages.concat(history);
+async function generateChatResponse(message, history = []) {
+    const apiKey = process.env.GROQ_API_KEY;
+    if (!apiKey) {
+        throw new Error('GROQ_API_KEY belum diatur di environment.');
     }
 
-    // Masukkan pesan terbaru pengguna
-    messages.push({
-        role: "user",
+const messages = [
+    {
+        role: 'system',
+        content:
+            'Kamu adalah asisten AI untuk aplikasi Toko Roti. Jawab pertanyaan seputar roti, stok, dan pesanan dengan ramah dan ringkas. Jika pengguna bertanya di luar topik toko roti (seperti pengetahuan umum), jawab pertanyaan tersebut secara langsung dan akurat tanpa memaksanya menjadi promosi roti.'
+    },
+    ...normalizeHistory(history),
+    {
+        role: 'user',
         content: message
+    }
+];
+
+    const res = await fetch(GROQ_API_URL, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+            messages,
+            temperature: 0.7
+        })
     });
 
-    // Request ke Groq API
-    const completion = await groq.chat.completions.create({
-        model: CONFIG.model,
-        messages: messages,
-        max_tokens: CONFIG.max_tokens
-    });
+    if (!res.ok) {
+        const errorBody = await res.text();
+        throw new Error(`Groq API error ${res.status}: ${errorBody}`);
+    }
 
-    return completion.choices[0]?.message?.content
-        ?? "Maaf, belum bisa memproses permintaan kamu.";
+    const data = await res.json();
+    return data?.choices?.[0]?.message?.content ?? '';
+}
+
+module.exports = {
+    generateChatResponse
 };
