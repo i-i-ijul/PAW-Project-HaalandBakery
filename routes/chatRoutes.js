@@ -5,7 +5,7 @@ const chatController = require('../controllers/chatControllers');
 
 // Halaman chatbot
 router.get('/', (req, res) => {
-    res.render('chat', {
+    res.render('chat/index', {
         title: 'Chatbot'
     });
 });
