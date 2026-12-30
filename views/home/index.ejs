@@ -1,5 +1,5 @@
 
-<%- include('partials/head', { judul: typeof judul !== 'undefined' ? judul : 'Dashboard Utama - Toko Roti' }) %>
+<%- include('../partials/head', { judul: typeof judul !== 'undefined' ? judul : 'Dashboard Utama - Toko Roti' }) %>
 <body>
   <header class="site-header shell">
     <a class="brand" href="/dashboard" aria-label="Beranda">
@@ -99,7 +99,7 @@
 
   </main>
 
-  <%- include('partials/footer') %>
-  <%- include('partials/chat-widget') %>
+  <%- include('../partials/footer') %>
+  <%- include('../partials/chat-widget') %>
 </body>
 </html>
