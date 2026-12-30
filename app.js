@@ -10,9 +10,7 @@ const { sequelize } = require('./models');
 // ==========================================
 // IMPORT ROUTES
 // ==========================================
-const viewRouter = require('./routes/web');
-const apiRouter = require('./routes/api');
-const chatRoutes = require('./routes/chatRoutes');
+const routes = require('./routes');
 
 // ==========================================
 // TELEGRAM BOT COMMAND - LONG POLLING
@@ -79,13 +77,12 @@ app.get('/health', (req, res) => {
 // ==========================================
 // API & CHATBOT ROUTES
 // ==========================================
-app.use('/api', apiRouter);
-app.use('/chat', chatRoutes);
+app.use('/', routes);
 
 // ==========================================
 // WEB ROUTES
 // ==========================================
-app.use('/', viewRouter);
+// All application routes are composed in routes/index.js.
 
 // ==========================================
 // 404 HANDLER
